@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Vexon</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--lime:#B6FF0A;--bg:#080907;--card:rgba(24,27,17,.72);--c2:#1D2114;--line:rgba(182,255,10,.12);--text:#F2F5E8;--muted:#8B917A;--red:#FF6B5E}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{padding-top:env(safe-area-inset-top,0);overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* фон: дрейфующие пятна и сетка */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5;animation:drift 14s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:320px;height:320px;background:#6fa300;top:-90px;left:-80px}
+.bg i:nth-child(2){width:280px;height:280px;background:#3d5c00;bottom:8%;right:-90px;animation-duration:18s;animation-delay:-6s}
+.bg i:nth-child(3){width:200px;height:200px;background:var(--lime);opacity:.16;top:40%;left:30%;animation-duration:22s}
+.bg::after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:44px 44px;
+  mask-image:radial-gradient(ellipse at 50% 0,#000,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 0,#000,transparent 70%);opacity:.5;animation:grid 8s linear infinite}
+@keyframes drift{to{transform:translate(70px,90px) scale(1.25)}}
+@keyframes grid{to{background-position:0 44px,44px 0}}
+
+/* заставка */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;transition:opacity .6s,transform .6s}
+#splash.out{opacity:0;transform:scale(1.15);pointer-events:none}
+#splash svg{width:150px;overflow:visible}
+#splash path{fill:transparent;stroke:var(--lime);stroke-width:5;stroke-dasharray:1800;stroke-dashoffset:1800;animation:draw 1.3s .1s ease forwards,fillin .5s 1.1s forwards}
+#splash p{position:absolute;bottom:18%;letter-spacing:8px;font-weight:800;opacity:0;animation:fadein .6s 1.1s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fillin{to{fill:var(--lime)}}@keyframes fadein{to{opacity:1}}
+
+.app{max-width:480px;margin:0 auto;padding:0 18px 120px}
+.bar{display:flex;align-items:center;justify-content:space-between;padding:16px 0 8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:2px}
+.brand svg{width:32px;animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-3px)}}
+.pill{border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:13px;font-weight:600;background:var(--card);backdrop-filter:blur(10px)}
+
+.tab{display:none}.tab.on{display:block}
+.tab.on>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n,0)*70ms)}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.97)}}
+h2{font-size:13px;font-weight:600;color:var(--muted);margin:22px 4px 10px}
+.card{background:var(--card);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:22px;transition:transform .2s,border-color .2s}
+.card:active{transform:scale(.985)}
+.list .it{display:flex;align-items:center;gap:14px;padding:14px 16px;width:100%;text-align:left}
+.list .it+.it{border-top:1px solid var(--line)}
+.ic{width:40px;height:40px;border-radius:12px;background:var(--c2);display:grid;place-items:center;flex:none;color:var(--lime)}
+.it .t{flex:1}.it b{display:block;font-weight:600}.it small{color:var(--muted);font-size:13px}
+.chev{color:var(--muted);width:18px;height:18px}
+
+/* орб */
+.hero{display:grid;place-items:center;padding:18px 0 6px}
+.orb{position:relative;width:176px;height:176px;border-radius:50%;display:grid;place-items:center}
+.orb .ring{position:absolute;inset:0;border-radius:50%;border:1.5px solid var(--lime);opacity:0;animation:pulse 3s ease-out infinite}
+.orb .ring:nth-child(2){animation-delay:1s}.orb .ring:nth-child(3){animation-delay:2s}
+.orb.on .ring{animation-duration:1.8s}
+@keyframes pulse{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+.orb .spin{position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 55%,var(--lime));-webkit-mask:radial-gradient(circle,transparent 66%,#000 67%);mask:radial-gradient(circle,transparent 66%,#000 67%);animation:rot 3.5s linear infinite;opacity:.8}
+.orb.on .spin{animation-duration:1.4s}
+@keyframes rot{to{transform:rotate(360deg)}}
+.core{position:relative;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#262c17,#0d0f08);border:1px solid var(--line);display:grid;place-items:center;transition:.4s;box-shadow:0 0 40px rgba(182,255,10,.12) inset}
+.core svg{width:62px;transition:.4s}
+.core path{fill:var(--muted);transition:.4s}
+.orb.on .core{background:var(--lime);box-shadow:0 0 60px rgba(182,255,10,.55)}
+.orb.on .core path{fill:#000}
+.orb:active .core{transform:scale(.94)}
+.bal{text-align:center;margin-top:10px}
+.bal span{color:var(--muted);font-size:14px}
+.sum{font-size:58px;font-weight:800;letter-spacing:-2px;line-height:1.1}
+.st{font-weight:600;font-size:15px;margin-top:2px;display:inline-flex;align-items:center;gap:8px}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:blink 1.6s infinite}
+.st.bad{color:var(--red)}.st.ok{color:var(--lime)}
+@keyframes blink{50%{opacity:.25}}
+.chips{display:flex;gap:8px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:9px 14px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center;color:var(--text)}
+.chips svg{color:var(--lime);width:16px;height:16px}
+
+/* кнопки */
+.btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;border-radius:20px;font-weight:800;font-size:17px;background:var(--lime);color:#000;box-shadow:0 8px 34px rgba(182,255,10,.28);transition:transform .15s}
+.btn:active{transform:scale(.97)}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:shine 3.6s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:130%}}
+.btn.ghost{background:transparent;border:1.5px solid var(--lime);color:var(--lime);box-shadow:none;margin-top:12px}
+.btn.ghost::after{display:none}
+.btn.dark{background:var(--c2);color:var(--text);box-shadow:none}.btn.dark::after{display:none}
+.rp{position:absolute;border-radius:50%;background:rgba(255,255,255,.5);transform:scale(0);animation:rpl .6s ease-out forwards;pointer-events:none}
+@keyframes rpl{to{transform:scale(4);opacity:0}}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.tile{padding:18px;min-height:136px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.tile b{font-size:18px;line-height:1.2}
+.tile .go{width:36px;height:36px;border-radius:50%;background:var(--c2);display:grid;place-items:center}
+.tile .em{position:absolute;right:10px;bottom:4px;font-size:48px;animation:bob 3s ease-in-out infinite}
+.tile:nth-child(2) .em{animation-delay:-1.4s}
+@keyframes bob{50%{transform:translateY(-8px) rotate(8deg)}}
+.tag{display:inline-block;background:rgba(182,255,10,.12);color:var(--lime);border-radius:99px;padding:5px 10px;font-size:12px;font-weight:700;margin-top:8px}
+
+/* серверы */
+.srvs{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}
+.srvs::-webkit-scrollbar{display:none}
+.srv{flex:none;width:118px;padding:14px;text-align:left}
+.srv .f{font-size:26px}.srv b{display:block;margin-top:6px;font-size:14px}
+.bars{display:flex;gap:3px;align-items:flex-end;height:16px;margin-top:8px}
+.bars i{width:5px;border-radius:2px;background:var(--lime);animation:eq 1.2s ease-in-out infinite}
+.bars i:nth-child(1){height:6px}.bars i:nth-child(2){height:11px;animation-delay:.15s}.bars i:nth-child(3){height:16px;animation-delay:.3s}
+@keyframes eq{50%{transform:scaleY(.45);transform-origin:bottom}}
+.srv small{color:var(--muted);font-size:12px;margin-left:6px}
+
+/* друзья */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{padding:16px}.stat span{color:var(--muted);font-size:13px}.stat b{display:block;font-size:28px;margin-top:2px}
+.promo{padding:22px;margin-top:12px;background:linear-gradient(135deg,rgba(182,255,10,.18),rgba(20,22,15,.8));position:relative;overflow:hidden}
+.promo b{font-size:22px;line-height:1.2;display:block;max-width:75%}.promo p{color:var(--muted);margin-top:6px;font-size:14px}
+.promo .em{position:absolute;right:14px;top:14px;font-size:54px;animation:bob 2.6s ease-in-out infinite}
+.link{display:flex;align-items:center;gap:10px;padding:14px 16px;margin-top:12px}
+.link code{flex:1;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.copy{width:40px;height:40px;border-radius:12px;background:var(--lime);color:#000;display:grid;place-items:center;flex:none}
+.copy:active{transform:scale(.88)}
+
+/* faq */
+.q+.q{margin-top:10px}.q summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:14px;padding:14px 16px;font-weight:600}
+.q summary::-webkit-details-marker{display:none}.q summary span:nth-child(2){flex:1}
+.q p{padding:0 16px 16px 70px;color:var(--muted);font-size:14px;line-height:1.5;animation:rise .35s both}
+.q .chev{transition:transform .3s}.q[open] .chev{transform:rotate(180deg)}
+.help{padding:20px;margin-top:14px}.help b{font-size:19px}.help p{color:var(--muted);margin:6px 0 12px;font-size:14px}
+.help a{color:var(--lime);font-weight:700;text-decoration:none}
+
+/* навигация */
+nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0));width:calc(100% - 36px);max-width:444px;display:grid;grid-template-columns:repeat(4,1fr);padding:8px;background:rgba(18,20,12,.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:26px;z-index:10}
+nav .ind{position:absolute;top:8px;left:8px;height:52px;width:calc((100% - 16px)/4);border-radius:18px;background:var(--lime);box-shadow:0 0 26px rgba(182,255,10,.4);transform:translateX(calc(var(--p,0)*100%));transition:transform .45s cubic-bezier(.3,1.4,.5,1)}
+nav button{position:relative;height:52px;display:grid;place-items:center;color:var(--muted);transition:color .3s}
+nav button svg{width:24px;height:24px;transition:transform .3s}
+nav button.on{color:#000}nav button.on svg{transform:scale(1.15)}
+
+/* шторка */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:.3s;z-index:20}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;max-height:90vh;overflow:auto;transform:translate(-50%,105%);transition:transform .5s cubic-bezier(.2,1.1,.3,1);z-index:30;background:#0E1009;border:1px solid var(--line);border-radius:28px 28px 0 0;padding:14px 18px calc(24px + env(safe-area-inset-bottom,0))}
+.sheet.on{transform:translate(-50%,0)}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.sh-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.sh-h b{font-size:21px}
+.x{width:38px;height:38px;border-radius:50%;background:var(--c2);font-size:16px}
+.sheet>*:not(.grab){animation:rise .45s both}
+.sheet>*:nth-child(3){animation-delay:.08s}.sheet>*:nth-child(4){animation-delay:.16s}.sheet>*:nth-child(5){animation-delay:.24s}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.apps button{border:1.5px solid var(--line);border-radius:16px;padding:12px 4px;font-size:12px;font-weight:600;color:var(--muted);background:var(--card);position:relative;transition:.25s}
+.apps button.on{border-color:var(--lime);color:var(--text);transform:translateY(-3px);box-shadow:0 8px 22px rgba(182,255,10,.15)}
+.apps i{display:block;font-style:normal;width:40px;height:40px;margin:0 auto 6px;border-radius:12px;background:var(--c2);line-height:40px;font-weight:800;color:var(--lime)}
+.apps em{position:absolute;top:-9px;left:50%;transform:translateX(-50%);background:var(--lime);color:#000;font-style:normal;font-size:10px;font-weight:800;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.step{padding:16px;margin-top:12px}
+.step h3{display:flex;align-items:center;gap:10px;font-size:17px;margin-bottom:12px}
+.step h3 s{width:28px;height:28px;border-radius:50%;background:rgba(182,255,10,.14);color:var(--lime);display:grid;place-items:center;font-size:14px;text-decoration:none}
+.step p{color:var(--muted);font-size:14px;margin-bottom:10px;line-height:1.45}
+.key{display:flex;gap:10px;align-items:center;background:var(--bg);border-radius:14px;padding:12px;margin-bottom:12px}
+.key code{flex:1;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.step .btn{padding:15px;font-size:15px;box-shadow:none}
+.amts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
+.amts button,.plan{border:1.5px solid var(--line);background:var(--card);border-radius:16px;transition:.25s}
+.amts button{padding:16px 0;font-weight:800;font-size:17px}
+.amts button.on,.plan.on{border-color:var(--lime);color:var(--lime);transform:scale(1.03)}
+.field{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px;color:var(--text);font:inherit;font-size:16px;outline:0;transition:.25s}
+.field:focus{border-color:var(--lime);box-shadow:0 0 0 4px rgba(182,255,10,.12)}
+.plan{width:100%;text-align:left;padding:16px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;color:var(--text);position:relative}
+.plan small{display:block;color:var(--muted);margin-top:2px}.plan strong{font-size:19px}
+.plan em{position:absolute;top:-9px;right:14px;background:var(--lime);color:#000;font-style:normal;font-size:11px;font-weight:800;padding:2px 9px;border-radius:99px}
+.doc h4{font-size:15px;margin-top:18px}.doc p{color:var(--muted);font-size:14px;line-height:1.55;margin-top:10px}
+
+.sw{position:relative;width:50px;height:30px;border-radius:99px;background:var(--c2);border:1px solid var(--line);transition:.3s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.35s cubic-bezier(.3,1.5,.5,1)}
+.sw.on{background:var(--lime);box-shadow:0 0 18px rgba(182,255,10,.35)}.sw.on::after{left:23px;background:#000}
+.srv.sel{border-color:var(--lime);box-shadow:0 0 22px rgba(182,255,10,.2)}
+.reset{width:100%;margin-top:16px;padding:14px;border-radius:16px;border:1px solid rgba(255,107,94,.35);color:var(--red);font-weight:600}
+html.calm *,html.calm *::before,html.calm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,20px) scale(.9);background:var(--lime);color:#000;font-weight:700;font-size:14px;padding:11px 20px;border-radius:99px;opacity:0;pointer-events:none;transition:.35s cubic-bezier(.3,1.5,.5,1);z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.cf{position:fixed;width:9px;height:14px;border-radius:2px;z-index:60;pointer-events:none;animation:cf 1.4s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes cf{to{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.foot{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg"><i></i><i></i><i></i></div>
+
+<div id="splash">
+  <svg viewBox="500 330 590 360"><path d="M657 343H725L793 447 861 343H930L962 399H893L793 559 692 399H623Z"/><path d="M555 399H621L758 617H828L963 399H1031L1065 457H1000L863 675H723L588 457H521Z"/></svg>
+  <p>VEXON</p>
+</div>
+
+<div class="app">
+  <div class="bar">
+    <div class="brand"><svg viewBox="500 330 590 360"><path fill="#B6FF0A" d="M657 343H725L793 447 861 343H930L962 399H893L793 559 692 399H623Z"/><path fill="#B6FF0A" d="M555 399H621L758 617H828L963 399H1031L1065 457H1000L863 675H723L588 457H521Z"/></svg>VEXON</div>
+    <button class="pill" id="barBtn" data-go="settings">Настройки</button>
+  </div>
+
+  <!-- ГЛАВНАЯ -->
+  <section class="tab on" id="t-home">
+        <div class="bal" style="margin-top:26px"><span>Баланс</span><div class="sum"><span id="bal">0</span> ₽</div><div class="st bad" id="st">Подписка не активна</div></div>
+    <div class="chips">
+      <button data-sheet="devices"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/></svg>Устройства <span id="devCnt">0/3</span></button>
+      <button data-sheet="plans"><svg class="i" viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg>Тариф: Стандарт</button>
+    </div>
+    <button class="btn" data-sheet="connect"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v9M6.300 6.600a8 8 0 1 0 11.400 0"/></svg>Подключить VPN</button>
+    <button class="btn ghost" data-sheet="topup"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18"/></svg>Пополнить баланс</button>
+    <h2>Серверы</h2>
+    <div class="srvs" id="srvs"></div>
+    <div class="duo">
+      <button class="card tile" data-go="friends"><div><b>Пригласи друга</b><br><span class="tag">7 дней VPN</span></div><span class="go"><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="em">🎁</span></button>
+      <button class="card tile" data-go="help"><div><b>Поддержка</b></div><span class="go"><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="em">🎧</span></button>
+    </div>
+  </section>
+
+  <!-- ДРУЗЬЯ -->
+  <section class="tab" id="t-friends">
+    <div class="two" style="margin-top:8px">
+      <div class="card stat"><span>Приглашено</span><b id="refCnt">0</b></div>
+      <div class="card stat"><span>Бонусы</span><b><span id="refBonus">0</span> ₽</b></div>
+    </div>
+    <div class="card promo"><span class="em">🎁</span><b>Пригласи друга и получи 7 дней VPN</b><p>Друг тоже получит 7 дней.</p></div>
+    <div class="card link"><code id="refLink"></code><button class="copy" data-copy aria-label="Копировать"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></button></div>
+    <div class="duo"><button class="btn" id="share" style="font-size:15px;padding:16px">Поделиться</button><button class="btn ghost" data-copy style="margin:0;font-size:15px;padding:16px">Копировать</button></div>
+  </section>
+
+  <!-- ПОДДЕРЖКА -->
+  <section class="tab" id="t-help">
+    <h2>Частые вопросы</h2><div id="faq"></div>
+    <div class="card help"><b>Нужна помощь?</b><p>Напишите в чат, если возникли проблемы или вопросы.</p><a href="#" id="chat">Перейти в чат →</a></div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section class="tab" id="t-settings">
+    <h2>Аккаунт</h2>
+    <div class="card list">
+      <div class="it"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2 2 6 3-4 5 3z"/></svg></span><span class="t"><b>Telegram</b><small id="uTag">Гость</small><br><small id="uId"></small></span></div>
+      <button class="it" data-sheet="devices"><span class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/></svg></span><span class="t"><b>Устройства</b><small>Управление подключениями</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="it" data-sheet="history"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/></svg></span><span class="t"><b>История платежей</b><small>Пополнения и списания</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="it" data-sheet="promo"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 0 8v2h18v-2a2 2 0 0 1 0-8V6H3z"/></svg></span><span class="t"><b>Промокод</b><small>Активировать промокод</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <h2>Подписка</h2>
+    <button class="card list" style="width:100%" data-sheet="plans"><span class="it"><span class="ic" style="background:var(--lime);color:#000"><svg class="i" viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></svg></span><span class="t" style="text-align:left"><b>Текущий тариф</b><small><span style="color:var(--lime);font-weight:600">Стандарт</span> · <span id="st2">не активна</span></small></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></span></button>
+    <h2>Связь</h2><div class="card list"><button class="it" data-support><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg></span><span class="t"><b>Написать в поддержку</b><small>Ответим в Telegram</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button class="it" id="chRow" data-channel style="display:none"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M21 4L3 11l6 2 2 6 3-4 5 3z"/></svg></span><span class="t"><b>Наш канал</b><small>Новости и акции</small></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div><h2>Документы</h2>
+    <div class="card list">
+      <button class="it" data-doc="Пользовательское соглашение"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/></svg></span><span class="t"><b>Пользовательское соглашение</b></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="it" data-doc="Политика конфиденциальности"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6z"/></svg></span><span class="t"><b>Политика конфиденциальности</b></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="it" data-doc="Публичная оферта"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/></svg></span><span class="t"><b>Публичная оферта</b></span><svg class="i chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+    </div>
+    <div class="foot">Vexon · v1.0.0</div>
+  </section>
+</div>
+
+<nav>
+  <span class="ind" id="ind"></span>
+  <button class="on" data-go="home" aria-label="Главная"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg></button>
+  <button data-go="friends" aria-label="Друзья"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 13h18M12 8c-3 0-5-1-5-3s3-2 5 3c2-5 5-5 5-3s-2 3-5 3"/></svg></button>
+  <button data-go="help" aria-label="Поддержка"><svg class="i" viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/></svg></button>
+  <button data-go="settings" aria-label="Настройки"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
+</nav>
+
+<div class="veil" id="veil"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== НАСТРОЙКИ: замените на свои ===== */
+const CFG={botUsername:'vexon_bot',supportUrl:'https://t.me/muhajeer_55',channelUrl:'',subUrl:'https://sub.example.com/ВАШ-КЛЮЧ'};
+/* ===== ДАННЫЕ (демо: потом берите с сервера) ===== */
+const S={balance:0,active:false,devices:0,max:3,refs:0,bonus:0,pay:[]};
+const PLANS=[{m:1,p:199,n:'Без обязательств'},{m:3,p:499,n:'166 ₽ в месяц',best:1},{m:12,p:1499,n:'125 ₽ в месяц'}];
+const SRV=[['🇳🇱','Нидерланды',38],['🇩🇪','Германия',45],['🇫🇮','Финляндия',29],['🇸🇪','Швеция',41],['🇺🇸','США',112]];
+const FAQ=[['VPN не подключается','Проверьте, что подписка активна, а ключ добавлен в приложение. Обновите подписку в приложении или смените сервер.'],['Как установить VPN','Нажмите «Подключить VPN», выберите устройство и приложение, установите его и добавьте ключ одной кнопкой.'],['Интернет стал медленнее','Выберите другой сервер или смените сеть: Wi-Fi или мобильный интернет. Если не помогло, напишите в поддержку.'],['Как пополнить баланс','На главной нажмите «Пополнить баланс» и выберите сумму.'],['Как добавить устройство','Откройте «Подключить VPN» на новом устройстве и добавьте ключ. Доступно до 3 устройств.']];
+const APPS={Android:[['v2RayTun','V2','v2raytun://import/'],['Happ','H','happ://add/'],['Hiddify','Hi','hiddify://import/'],['Clash Meta','C','clashmeta://install-config?url=']],iOS:[['v2RayTun','V2','v2raytun://import/'],['Happ','H','happ://add/'],['Streisand','S','streisand://import/'],['Hiddify','Hi','hiddify://import/']],Windows:[['Happ','H','happ://add/'],['Hiddify','Hi','hiddify://import/'],['Clash Verge','C','clash-verge://install-config?url='],['v2rayN','V2','']],macOS:[['Happ','H','happ://add/'],['Hiddify','Hi','hiddify://import/'],['Clash Verge','C','clash-verge://install-config?url='],['Streisand','S','streisand://import/']]};
+const DL='https://www.google.com/search?q='; // ссылки на скачивание приложений (поиск по названию)
+
+const tg=window.Telegram&&Telegram.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#080907');tg.setBackgroundColor('#080907')}catch(e){}}
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const hap=t=>{try{if(ST.haptic)tg.HapticFeedback.impactOccurred(t||'light')}catch(e){}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)};
+const link=u=>tg&&tg.openLink?tg.openLink(u):window.open(u,'_blank');
+const tlink=u=>tg&&tg.openTelegramLink?tg.openTelegramLink(u):window.open(u,'_blank');
+const copy=t=>{(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Скопировано')).catch(()=>toast('Не удалось скопировать'));hap('medium')};
+window.copy=copy;window.link=link;
+
+/* заставка */
+setTimeout(()=>$('#splash').classList.add('out'),1900);setTimeout(()=>$('#splash').remove(),2600);
+
+/* пользователь */
+const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+if(u){$('#uTag').textContent=u.username?'@'+u.username:[u.first_name,u.last_name].filter(Boolean).join(' ');$('#uId').textContent='ID: '+u.id}
+const ref='t.me/'+CFG.botUsername+'?start=ref'+(u?u.id:'');$('#refLink').textContent=ref;
+
+/* счётчик */
+function count(el,to){const from=+el.textContent||0,t0=performance.now();(function f(t){const k=Math.min((t-t0)/900,1),e=1-Math.pow(1-k,3);el.textContent=Math.round(from+(to-from)*e);if(k<1)requestAnimationFrame(f)})(t0)}
+function render(){count($('#bal'),S.balance);const s=$('#st');s.textContent=S.active?'Подписка активна':'Подписка не активна';s.className='st '+(S.active?'ok':'bad');$('#st2').textContent=S.active?'активна':'не активна';$('#devCnt').textContent=S.devices+'/'+S.max;count($('#refCnt'),S.refs);count($('#refBonus'),S.bonus)}
+setTimeout(render,1700);
+
+/* конфетти */
+function confetti(){for(let i=0;i<36;i++){const c=document.createElement('i');c.className='cf';c.style.cssText=`left:50%;top:45%;background:${['#B6FF0A','#fff','#8FCC00','#d8ff6a'][i%4]};--x:${(Math.random()-.5)*360}px;--y:${Math.random()*420-120}px;--r:${Math.random()*720}deg`;document.body.appendChild(c);setTimeout(()=>c.remove(),1500)}}
+
+/* волна на кнопках */
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('.btn');if(!b)return;const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)/2,s=document.createElement('span');s.className='rp';s.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(s);setTimeout(()=>s.remove(),600)});
+
+/* вкладки */
+const TABS=['home','friends','help','settings'];
+function go(t){$$('.tab').forEach(x=>x.classList.remove('on'));const el=$('#t-'+t);[...el.children].forEach((c,i)=>c.style.setProperty('--n',i));el.classList.add('on');
+  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===t));$('#ind').style.setProperty('--p',TABS.indexOf(t));window.scrollTo({top:0});hap();
+  if(t==='friends'){count($('#refCnt'),S.refs);count($('#refBonus'),S.bonus)}}
+[...$('#t-home').children].forEach((c,i)=>c.style.setProperty('--n',i+2));
+
+/* серверы и FAQ */
+const DEF={anim:1,haptic:1,notify:1,autostart:0,server:0};let ST;
+try{ST=Object.assign({},DEF,JSON.parse(localStorage.getItem('vx')||'{}'))}catch(e){ST=Object.assign({},DEF)}
+const save=()=>{try{localStorage.setItem('vx',JSON.stringify(ST))}catch(e){}};
+function drawSrv(){$('#srvs').innerHTML=SRV.map((s,i)=>`<button class="card srv ${i===ST.server?'sel':''}" data-srv="${i}"><div class="f">${s[0]}</div><b>${s[1]}</b><div class="bars"><i></i><i></i><i></i><small>${s[2]} мс</small></div></button>`).join('')}
+function applySet(){document.documentElement.classList.toggle('calm',!ST.anim);$$('.sw').forEach(b=>b.classList.toggle('on',!!ST[b.dataset.set]));drawSrv()}
+applySet();$('#chRow').style.display=CFG.channelUrl?'flex':'none';
+if(ST.autostart)setTimeout(()=>sConnect(),2800);
+$('#faq').innerHTML=FAQ.map(f=>`<details class="card q"><summary><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9a2.500 2.500 0 1 1 3.500 2.300c-.7.400-1 .9-1 1.700M12 17h0"/></svg></span><span>${f[0]}</span><svg class="i chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><p>${f[1]}</p></details>`).join('');
+
+/* шторка */
+const sheet=$('#sheet'),veil=$('#veil');
+function open(h){sheet.innerHTML='<div class="grab"></div>'+h;sheet.classList.add('on');veil.classList.add('on');sheet.scrollTop=0;hap()}
+function close(){sheet.classList.remove('on');veil.classList.remove('on')}
+veil.onclick=close;window.closeSheet=close;
+const head=t=>`<div class="sh-h"><b>${t}</b><button class="x" onclick="closeSheet()">✕</button></div>`;
+
+let os=/iPhone|iPad/i.test(navigator.userAgent)?'iOS':/Android/i.test(navigator.userAgent)?'Android':/Mac/i.test(navigator.userAgent)?'macOS':/Win/i.test(navigator.userAgent)?'Windows':'Android',ai=0;
+function sConnect(){const L=APPS[os],a=L[ai];
+  open(head('Подключить устройство')+`<select class="field" id="osSel">${Object.keys(APPS).map(o=>`<option ${o===os?'selected':''}>${o}</option>`).join('')}</select>
+  <div class="apps">${L.map((x,i)=>`<button class="${i===ai?'on':''}" data-app="${i}">${i===0?'<em>Рекомендуем</em>':''}<i>${x[1]}</i>${x[0]}</button>`).join('')}</div>
+  <div class="card step"><h3><s>1</s>Скачать и установить</h3><button class="btn dark" onclick="link('${DL}'+encodeURIComponent('${a[0]} ${os}'))">Найти ${a[0]}</button></div>
+  <div class="card step"><h3><s>2</s>Добавить VPN-ключ</h3><p>Нажмите кнопку ниже: ${a[0]} откроется и подписка добавится сама.</p>
+  <div class="key"><code>${CFG.subUrl}</code><button class="copy" onclick="copy(CFG.subUrl)"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></button></div>
+  <button class="btn" onclick="dl()">Подключиться к VPN</button></div>`);
+  $('#osSel').onchange=e=>{os=e.target.value;ai=0;sConnect()};$$('[data-app]').forEach(b=>b.onclick=()=>{ai=+b.dataset.app;sConnect();hap()})}
+window.dl=()=>{const a=APPS[os][ai];if(!a[2]){copy(CFG.subUrl);return}
+  const raw=a[2].endsWith('url=')?encodeURIComponent(CFG.subUrl):CFG.subUrl,deep=a[2]+raw;
+  if(os==='Android'){location.href=deep;setTimeout(()=>toast('Не открылось? Скопируйте ключ и вставьте в приложение'),2500);return}
+  const u=new URL('open.html',location.href).href+'?to='+encodeURIComponent(deep);
+  tg&&tg.openLink?tg.openLink(u,{try_browser:true}):window.open(u,'_blank');
+  setTimeout(()=>toast('Не открылось? Скопируйте ключ и вставьте в приложение'),3500)};window.sConnect=sConnect;
+
+let amt=300;
+const order=t=>tlink(CFG.supportUrl+'?text='+encodeURIComponent(t+(u?'\nМой ID: '+u.id:'')));
+function sTopup(){open(head('Пополнить баланс')+`<div class="amts">${[100,300,500,1000,2000,5000].map(a=>`<button class="${a===amt?'on':''}" data-amt="${a}">${a} ₽</button>`).join('')}</div><button class="btn" id="pay">Оплатить ${amt} ₽</button><p style="color:var(--muted);font-size:13px;text-align:center;margin-top:12px">Откроется чат: вам пришлют реквизиты для оплаты и ключ подключения.</p>`);
+  $$('[data-amt]').forEach(b=>b.onclick=()=>{amt=+b.dataset.amt;sTopup();hap()});
+  $('#pay').onclick=()=>order('Хочу пополнить баланс Vexon на '+amt+' ₽')}
+let ps=1;
+function sPlans(){open(head('Тарифы')+PLANS.map((p,i)=>`<button class="plan ${i===ps?'on':''}" data-p="${i}">${p.best?'<em>Выгодно</em>':''}<span><b>${p.m} ${p.m===1?'месяц':p.m<5?'месяца':'месяцев'}</b><small>${p.n}</small></span><strong>${p.p} ₽</strong></button>`).join('')+`<button class="btn" id="buy" style="margin-top:16px">Оформить за ${PLANS[ps].p} ₽</button><p style="color:var(--muted);font-size:13px;text-align:center;margin-top:12px">Откроется чат: вам пришлют реквизиты для оплаты и ключ подключения.</p>`);
+  $$('[data-p]').forEach(b=>b.onclick=()=>{ps=+b.dataset.p;sPlans();hap()});
+  $('#buy').onclick=()=>order('Хочу оформить подписку Vexon: '+PLANS[ps].m+' мес. за '+PLANS[ps].p+' ₽')}
+const sDevices=()=>open(head('Мои устройства')+`<div class="card list"><div class="it"><span class="t"><small>${S.devices?'Подключено: '+S.devices:'Пока нет устройств. Нажмите «Добавить».'}</small></span></div></div><button class="btn" style="margin-top:14px" onclick="sConnect()">Добавить устройство</button>`);
+const sHistory=()=>open(head('История платежей')+`<div class="card list">${S.pay.length?S.pay.map(p=>`<div class="it"><span class="t"><b>${p}</b></span></div>`).join(''):'<div class="it"><span class="t"><small>Операций пока нет.</small></span></div>'}</div>`);
+const sPromo=()=>{open(head('Промокод')+`<input class="field" id="pc" placeholder="Введите промокод" autocomplete="off"><button class="btn" id="pa" style="margin:14px 0 0">Активировать</button>`);$('#pa').onclick=()=>{$('#pc').value.trim()?toast('Проверяем промокод…'):toast('Введите промокод')}};
+const DOCS={"Пользовательское соглашение": [["1. Общие положения", "Настоящее соглашение регулирует использование сервиса Vexon (далее — Сервис) и его Telegram-приложения. Начиная пользоваться Сервисом, вы принимаете эти условия. Если вы не согласны, прекратите использование."], ["2. Что предоставляет Сервис", "Сервис даёт доступ к VPN-подключению на период оплаченной подписки. Скорость и доступность зависят от вашего интернет-провайдера, устройства и выбранного сервера."], ["3. Аккаунт", "Аккаунт создаётся автоматически при входе через Telegram. Вы отвечаете за сохранность ключа подключения и не передаёте его третьим лицам. Одна подписка рассчитана на ограниченное число устройств, указанное в тарифе."], ["4. Правила использования", "Запрещено использовать Сервис для действий, нарушающих закон, рассылки спама, атак на сети и сервисы, распространения вредоносных программ, а также для перепродажи доступа. Вы самостоятельно отвечаете за соблюдение законов своей страны."], ["5. Оплата и возврат", "Подписка оплачивается заранее с баланса или напрямую. Условия возврата описаны в публичной оферте. При блокировке за нарушение правил средства не возвращаются."], ["6. Ограничение ответственности", "Сервис предоставляется «как есть». Мы стараемся обеспечивать стабильную работу, но не гарантируем отсутствие перебоев. Мы не отвечаем за косвенные убытки и за действия пользователя в сети."], ["7. Блокировка доступа", "Мы вправе ограничить или прекратить доступ при нарушении правил, подозрении на мошенничество или злоупотреблении ресурсами Сервиса."], ["8. Изменение условий", "Мы можем обновлять соглашение. Новая редакция вступает в силу с момента публикации в приложении. Продолжая пользоваться Сервисом, вы соглашаетесь с изменениями."], ["9. Связь", "Поддержка: @muhajeer_55."]], "Политика конфиденциальности": [["1. Какие данные мы получаем", "Из Telegram: числовой ID, имя и username. Также мы храним данные подписки: тариф, срок действия, количество подключённых устройств, баланс и историю платежей."], ["2. Зачем нужны данные", "Чтобы создать аккаунт, выдать ключ подключения, принять оплату, показать баланс и отвечать в поддержке."], ["3. Чего мы не собираем", "Сервис не ведёт учёт посещённых вами сайтов и не хранит содержимое вашего трафика."], ["4. Платежи", "Оплату обрабатывает платёжный провайдер. Данные банковских карт к нам не поступают и не хранятся."], ["5. Передача третьим лицам", "Мы не продаём и не передаём ваши данные третьим лицам, кроме случаев, когда этого требует закон или это необходимо для проведения оплаты."], ["6. Хранение и защита", "Данные хранятся на защищённых серверах, пока у вас есть аккаунт. Доступ к ним ограничен."], ["7. Ваши права", "Вы можете запросить удаление аккаунта и данных, написав в поддержку."], ["8. Изменения", "Новая редакция политики публикуется в приложении."], ["9. Связь", "Поддержка: @muhajeer_55."]], "Публичная оферта": [["1. Общие положения", "Настоящая оферта — предложение [ФИО или название владельца] (далее — Исполнитель) любому пользователю (далее — Заказчик) заключить договор на оказание услуг доступа к VPN-сервису Vexon. Оплата услуг считается принятием оферты."], ["2. Предмет договора", "Исполнитель предоставляет Заказчику доступ к VPN на срок оплаченного тарифа, а Заказчик оплачивает услугу."], ["3. Тарифы и цены", "Актуальные тарифы и цены указаны в разделе «Тарифы» приложения. Исполнитель вправе менять цены для новых оплат."], ["4. Порядок оплаты", "Заказчик пополняет баланс или оплачивает тариф доступными в приложении способами. Подписка активируется сразу после поступления оплаты."], ["5. Срок и продление", "Услуга действует в течение оплаченного периода. По окончании доступ приостанавливается, продление оформляется вручную."], ["6. Возврат средств", "Если услуга не была оказана по вине Исполнителя, Заказчик может обратиться в поддержку в течение 7 дней с момента оплаты. За уже использованный период возврат не производится."], ["7. Ответственность сторон", "Стороны отвечают в соответствии с законодательством. Исполнитель не гарантирует бесперебойную работу при сбоях у провайдеров и третьих сторон."], ["8. Реквизиты Исполнителя", "[Укажите ФИО или название, ИНН либо статус самозанятого, контакты]. Поддержка: @muhajeer_55."]]};
+const sDoc=t=>open(head(t)+`<div class="doc card" style="padding:6px 16px 18px"><p style="font-size:12px">Редакция от 09.12.2026</p>${DOCS[t].map(d=>`<h4>${d[0]}</h4><p>${d[1]}</p>`).join('')}</div>`);
+const SH={connect:sConnect,topup:sTopup,plans:sPlans,devices:sDevices,history:sHistory,promo:sPromo};
+
+document.addEventListener('click',e=>{let x;
+  if(x=e.target.closest('[data-go]'))return go(x.dataset.go);
+  if(x=e.target.closest('[data-sheet]'))return SH[x.dataset.sheet]();
+  if(x=e.target.closest('[data-doc]'))return sDoc(x.dataset.doc);
+  if(x=e.target.closest('[data-copy]'))return copy('https://'+ref);
+  if(x=e.target.closest('[data-set]')){const k=x.dataset.set;ST[k]=ST[k]?0:1;save();applySet();return hap()}
+  if(x=e.target.closest('[data-srv]')){ST.server=+x.dataset.srv;save();drawSrv();hap('medium');return toast('Сервер: '+SRV[ST.server][1])}
+  if(x=e.target.closest('[data-support]'))return tlink(CFG.supportUrl);
+  if(x=e.target.closest('[data-channel]'))return tlink(CFG.channelUrl);
+  if(x=e.target.closest('[data-reset]')){ST=Object.assign({},DEF);save();applySet();return toast('Настройки сброшены')}});
+$('#share').onclick=()=>tlink('https://t.me/share/url?url='+encodeURIComponent('https://'+ref)+'&text='+encodeURIComponent('Vexon VPN: быстрый и стабильный. Держи 7 дней бесплатно!'));
+$('#chat').onclick=e=>{e.preventDefault();tlink(CFG.supportUrl)};
+</script>
+</body>
+</html>
